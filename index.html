@@ -67,6 +67,10 @@ h1 em{color:var(--acc);font-style:normal}
 .rate{color:var(--mut);font-size:13px;text-align:center;margin-top:6px}
 #buy{width:100%;min-height:56px;font-size:18px}
 .err{color:var(--bad);font-size:14px;min-height:20px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card2);padding:5px;border-radius:14px}
+.modes button{border:0;background:transparent;min-height:44px;font-weight:700;color:var(--mut)}
+.modes button[aria-pressed=true]{background:var(--acc);color:#111;box-shadow:none}
+.mnote{margin:-12px 0 0;color:var(--mut);font-size:14px;text-align:center}
 .closed{padding:28px;text-align:center;color:var(--mut);background:var(--card);border-radius:16px}
 </style>
 <main class="wrap">
@@ -76,14 +80,17 @@ h1 em{color:var(--acc);font-style:normal}
   <div class="notice" id="notice" hidden></div>
   <div class="closed" id="closed" hidden>ร้านยังไม่เปิดรับออเดอร์ในขณะนี้</div>
   <div class="panel" id="form">
+    <div class="modes" role="tablist"><button class="sel" data-m="order" aria-pressed="true">สั่งก่อน แล้วโอน</button><button class="sel" data-m="claim" aria-pressed="false">โอนแล้ว แจ้งเติม</button></div>
+    <p class="mnote" id="mnote">ระบบให้ยอดโอนเฉพาะของคุณ โอนแล้วเติมอัตโนมัติ</p>
     <div class="f"><h2><b>1</b>เลือกเกม</h2><div class="games" id="games"><div class="closed">กำลังโหลด…</div></div></div>
     <div class="f"><h2><b>2</b>ID ผู้เล่น</h2><input id="uid" autocomplete="off" placeholder="เช่น 1234567890" maxlength="40"><small>ตรวจ ID ให้ถูกต้อง ระบบจะเติมเข้าไอดีนี้</small></div>
-    <div class="f"><h2><b>3</b>เลือกธนาคารที่จะโอนเข้า</h2><div class="banks" id="banks"></div></div>
-    <div class="f"><h2><b>4</b>จำนวนเงิน</h2>
+    <div class="f"><h2><b>3</b><span id="bankLbl">เลือกธนาคารที่จะโอนเข้า</span></h2><div class="banks" id="banks"></div></div>
+    <div class="f"><h2><b>4</b><span id="amtLbl">จำนวนเงิน</span></h2>
       <div class="amtIn"><input id="amt" type="number" inputmode="numeric" min="1" step="1" placeholder="0"><span>บาท</span></div>
       <div class="quick" id="quick"></div>
       <small id="limits"></small>
     </div>
+    <div class="f" id="timeF" hidden><h2><b>5</b>เวลาที่โอน (ตามสลิป)</h2><input id="tAt" type="datetime-local"><small>ระบบหายอดที่ตรงกันจาก SMS ในช่วง ±20 นาทีของเวลานี้</small></div>
     <div>
       <div class="conv"><div><small>จ่าย</small><strong id="cvB">0</strong><small>บาท</small></div><i>→</i><div class="to"><small>ได้รับ</small><strong id="cvG">0</strong><small id="cvCur">-</small></div></div>
       <div class="rate" id="rate"></div>
@@ -182,7 +189,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const baht=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const COLORS=['#ff4f00','#ffc400','#4ad47f','#38bdf8','#c084fc','#fb7185','#f97316','#a3e635'];
 const KEY='topupOrder';
-let C=null,game=null,bank=null,cur=null,poll=null,tick=null;
+let C=null,game=null,bank=null,cur=null,poll=null,tick=null,mode='order';
 
 async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(error)throw error;return data}
 const msg=e=>(e&&(e.message||e.details))||'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
@@ -223,10 +230,25 @@ function renderQuick(){
   $('#limits').textContent=game?`ขั้นต่ำ ${fmt(game.min_amount)} บาท · สูงสุด ${fmt(game.max_amount)} บาท · ใส่จำนวนเต็มบาท`:'';
 }
 function calc(){
-  const a=Math.floor(Number($('#amt').value)||0);
-  $('#cvB').textContent=fmt(a);
+  const a=mode==='claim'?(Number($('#amt').value)||0):Math.floor(Number($('#amt').value)||0);
+  $('#cvB').textContent=mode==='claim'?baht(a):fmt(a);
   if(game){$('#cvG').textContent=fmt(Math.floor(a*Number(game.rate)));$('#cvCur').textContent=game.currency;$('#rate').textContent=`อัตรา 1 บาท = ${Number(game.rate).toLocaleString('th-TH',{maximumFractionDigits:4})} ${game.currency} · ระบบเพิ่มเศษสตางค์ให้ยอดโอนไม่ซ้ำกับคนอื่น`}
   else{$('#cvG').textContent='0';$('#cvCur').textContent='เลือกเกมก่อน';$('#rate').textContent=''}
+}
+
+function localNow(){const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000);return d.toISOString().slice(0,16)}
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  const c=m==='claim';
+  $('#mnote').textContent=c?'โอนเข้าบัญชีร้านแล้ว กรอกข้อมูลให้ตรงสลิป ระบบจับคู่กับ SMS ให้อัตโนมัติ':'ระบบให้ยอดโอนเฉพาะของคุณ โอนแล้วเติมอัตโนมัติ';
+  $('#bankLbl').textContent=c?'บัญชีที่โอนเข้า':'เลือกธนาคารที่จะโอนเข้า';
+  $('#amtLbl').textContent=c?'ยอดที่โอน (ตรงตามสลิป รวมสตางค์)':'จำนวนเงิน';
+  $('#amt').step=c?'0.01':'1'; $('#amt').inputMode=c?'decimal':'numeric';
+  $('#timeF').hidden=!c; if(c&&!$('#tAt').value) $('#tAt').value=localNow();
+  $('#quick').hidden=c;
+  if(C&&C.banks.length) $('#buy').textContent=c?'แจ้งโอน':'ยืนยันและรับยอดที่ต้องโอน';
+  calc();
 }
 async function loadCatalog(){
   try{
@@ -241,22 +263,27 @@ async function loadCatalog(){
 }
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-g]'); if(g){game=C.games.find(x=>x.id===Number(g.dataset.g));renderGames();renderQuick();calc();return}
+  const md=e.target.closest('[data-m]'); if(md){setMode(md.dataset.m);return}
   const b=e.target.closest('[data-b]'); if(b){bank=C.banks.find(x=>x.id===Number(b.dataset.b));renderBanks();return}
   const q=e.target.closest('[data-q]'); if(q){$('#amt').value=q.dataset.q;calc();return}
 });
 $('#amt').addEventListener('input',calc);
 $('#buy').onclick=async()=>{
-  const uid=$('#uid').value.trim(), a=Math.floor(Number($('#amt').value)||0); $('#err').textContent='';
+  const uid=$('#uid').value.trim(), claim=mode==='claim';
+  const a=claim?Math.round((Number($('#amt').value)||0)*100)/100:Math.floor(Number($('#amt').value)||0); $('#err').textContent='';
   if(!game){$('#err').textContent='เลือกเกมก่อน';return}
   if(!/^[A-Za-z0-9_#.\-]{3,40}$/.test(uid)){$('#err').textContent='ใส่ ID ผู้เล่นให้ถูกต้อง (ตัวอักษร/ตัวเลข 3–40 ตัว)';$('#uid').focus();return}
-  if(!bank){$('#err').textContent='เลือกธนาคารที่จะโอนเข้า';return}
+  if(!bank){$('#err').textContent=claim?'เลือกบัญชีที่โอนเข้า':'เลือกธนาคารที่จะโอนเข้า';return}
   if(a<game.min_amount||a>game.max_amount){$('#err').textContent=`จำนวนเงินต้องอยู่ระหว่าง ${fmt(game.min_amount)}–${fmt(game.max_amount)} บาท`;$('#amt').focus();return}
-  const btn=$('#buy'); btn.disabled=true; btn.textContent='กำลังสร้างออเดอร์…';
+  let at=null;
+  if(claim){const v=$('#tAt').value; if(!v){$('#err').textContent='ใส่เวลาที่โอน';return} at=new Date(v); if(isNaN(at)){$('#err').textContent='เวลาโอนไม่ถูกต้อง';return}}
+  const btn=$('#buy'); btn.disabled=true; btn.textContent=claim?'กำลังตรวจยอด…':'กำลังสร้างออเดอร์…';
   try{
-    const o=await rpc('shop_create_order',{p_game_id:game.id,p_uid:uid,p_amount:a,p_bank_id:bank.id});
+    const o=claim?await rpc('shop_claim_deposit',{p_game_id:game.id,p_uid:uid,p_bank_id:bank.id,p_amount:a,p_transfer_at:at.toISOString()})
+                 :await rpc('shop_create_order',{p_game_id:game.id,p_uid:uid,p_amount:a,p_bank_id:bank.id});
     save({id:o.id,uid:o.uid}); openPay(o);
   }catch(e){$('#err').textContent=msg(e)}
-  finally{btn.disabled=!C.banks.length;btn.textContent=C.banks.length?'ยืนยันและรับยอดที่ต้องโอน':'ยังไม่เปิดรับชำระเงิน'}
+  finally{btn.disabled=!C.banks.length;btn.textContent=!C.banks.length?'ยังไม่เปิดรับชำระเงิน':(mode==='claim'?'แจ้งโอน':'ยืนยันและรับยอดที่ต้องโอน')}
 };
 
 
@@ -298,8 +325,9 @@ function countdown(){
 }
 function setState(st){
   const S=$('#pStatus'), pay=$('#payArea');
+  const cl=cur&&cur.claim;
   const T={
-    wait:['<span class="spin"></span><span>รอรับเงิน… ระบบตรวจทุก 5 วินาที</span>',true],
+    wait:cl?['<span class="spin"></span><span>แจ้งโอนแล้ว ✓ รอ SMS ยืนยันยอด (ไม่เกิน 30 นาที)</span>',false]:['<span class="spin"></span><span>รอรับเงิน… ระบบตรวจทุก 5 วินาที</span>',true],
     paid:['<span class="spin"></span><span>ได้รับเงินแล้ว ✓ กำลังเติมเกมให้</span>',false],
     run:['<span class="spin"></span><span>ได้รับเงินแล้ว ✓ กำลังเติมเกมให้</span>',false],
     ok:['<span class="done">✅</span><span>เติมสำเร็จแล้ว ขอบคุณที่ใช้บริการ</span>',false],
@@ -308,6 +336,7 @@ function setState(st){
     expired:['<span>หมดเวลาชำระ — ถ้าโอนไปแล้วติดต่อแอดมินพร้อมเลขออเดอร์</span>',false]
   }[st]||['<span>'+esc(st)+'</span>',false];
   S.innerHTML=T[0]; pay.hidden=!T[1];
+  if(st==='expired'&&cl) S.innerHTML='<span>ยังไม่พบยอดโอนที่ตรงกัน — ติดต่อแอดมินพร้อมสลิปและเลขออเดอร์</span>';
   if(['ok','cancel','expired'].includes(st)){clearInterval(poll);clearInterval(tick);if(st!=='expired')save(null)}
 }
 async function check(){
@@ -316,7 +345,7 @@ async function check(){
 }
 $('#cpAmt').onclick=e=>copy(Number(cur.amount).toFixed(2),e.target);
 $('#pay').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.dataset.copy,b)});
-$('#newOrder').onclick=()=>{clearInterval(poll);clearInterval(tick);cur=null;save(null);$('#amt').value='';calc();show('shop')};
+$('#newOrder').onclick=()=>{ $('#tAt').value=localNow();clearInterval(poll);clearInterval(tick);cur=null;save(null);$('#amt').value='';calc();show('shop')};
 
 /* ---------- check ---------- */
 $('#toCheck').onclick=()=>{show('check');$('#cId').focus()};
