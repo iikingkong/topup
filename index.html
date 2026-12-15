@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เติมเกม</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0e10;--card:#18181b;--card2:#202024;--ink:#f3f3f4;--mut:#a1a1aa;--ln:#2c2c31;--acc:#ff4f00;--ok:#4ad47f;--bad:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:1px solid var(--ln);background:var(--card2);border-radius:12px;min-height:48px;padding:0 16px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#111;font-weight:800}
+.wrap{max-width:920px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--ln)}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
+.logo{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.logo i{color:var(--acc);font-style:normal}
+header button{margin-inline-start:auto;min-height:40px;font-size:14px;background:transparent}
+</style>
+<header><div class="wrap">
+  <span class="logo" id="shopName">TopUp<i>.</i></span>
+  <button id="toCheck">เช็กออเดอร์</button>
+</div></header>
+
+<style>
+main{padding:28px 0 64px}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.05;margin:0 0 6px;letter-spacing:-.02em}
+h1 em{color:var(--acc);font-style:normal}
+.lead{color:var(--mut);margin:0 0 22px}
+.notice{background:var(--card);border:1px solid var(--acc);border-radius:12px;padding:12px 14px;margin-bottom:18px;white-space:pre-line}
+.step{margin-top:26px}
+.step h2{font-size:15px;color:var(--mut);font-weight:500;margin:0 0 10px;display:flex;gap:8px;align-items:center}
+.step h2 b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#111;font-size:13px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.game{display:grid;gap:10px;justify-items:start;text-align:start;padding:14px;min-height:110px;border-radius:16px;background:var(--card)}
+.game .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;color:#111}
+.game span{font-weight:700;line-height:1.2}
+.game[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.pks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
+.pk{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:start;background:var(--card);min-height:60px;border-radius:14px}
+.pk b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pk[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.pk[aria-pressed=true] b{color:var(--acc)}
+.uid input{width:100%;min-height:52px;border:1px solid var(--ln);border-radius:12px;padding:0 14px;background:var(--card)}
+.uid small{color:var(--mut);font-size:13px;display:block;margin-top:6px}
+.sum{margin-top:22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px 16px}
+.sum div{flex:1 1 200px}
+.sum small{color:var(--mut);display:block;font-size:13px}
+.sum strong{font-size:22px}
+.sum button{flex:0 0 auto;min-width:160px}
+.err{color:var(--bad);font-size:14px;margin-top:10px;min-height:20px}
+.closed{padding:28px;text-align:center;color:var(--mut);background:var(--card);border-radius:16px}
+</style>
+<main class="wrap">
+
+<section id="shop">
+  <h1>เติมเกม <em>โอนแล้วระบบตรวจยอดให้อัตโนมัติ</em></h1>
+  <p class="lead">เลือกเกม เลือกแพ็กเกจ ใส่ UID แล้วโอนตามยอดที่ระบบให้</p>
+  <div class="notice" id="notice" hidden></div>
+  <div class="closed" id="closed" hidden>ร้านยังไม่เปิดรับออเดอร์ในขณะนี้</div>
+  <div id="form">
+    <div class="step"><h2><b>1</b>เลือกเกม</h2><div class="games" id="games"><div class="closed">กำลังโหลด…</div></div></div>
+    <div class="step" id="s2" hidden><h2><b>2</b>เลือกแพ็กเกจ</h2><div class="pks" id="pks"></div></div>
+    <div class="step uid" id="s3" hidden><h2><b>3</b>UID / ไอดีผู้เล่น</h2>
+      <input id="uid" autocomplete="off" inputmode="text" placeholder="เช่น 1234567890" maxlength="40">
+      <small>ตรวจ UID ให้ถูกต้อง ระบบจะเติมเข้าไอดีนี้</small></div>
+    <div class="sum" id="sum" hidden><div><small id="sumTxt"></small><strong id="sumPrice"></strong></div><button class="pri" id="buy">สั่งซื้อ</button></div>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+</section>
+
+<style>
+#pay .box{background:var(--card);border:1px solid var(--ln);border-radius:20px;padding:22px 18px;display:grid;gap:16px}
+.amt{text-align:center}
+.amt small{color:var(--mut)}
+.amt .big{font-size:clamp(44px,12vw,68px);font-weight:800;letter-spacing:-.02em;color:var(--acc);line-height:1.05;font-variant-numeric:tabular-nums}
+.warn{background:#2a1508;border:1px solid #5a2b10;color:#ffb68f;border-radius:12px;padding:10px 12px;font-size:14px;text-align:center}
+.qr{display:grid;justify-items:center;gap:6px}
+.qr .q{background:#fff;border-radius:14px;padding:10px;width:min(240px,70vw)}
+.qr .q svg{display:block;width:100%;height:auto}
+.qr small{color:var(--mut);font-size:13px}
+.bank{display:grid;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card2);border-radius:12px;padding:10px 12px}
+.row small{color:var(--mut);display:block;font-size:12px}
+.row b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.row button{min-height:38px;font-size:14px;flex:none}
+.status{display:flex;align-items:center;gap:12px;justify-content:center;font-weight:700;text-align:center}
+.spin{width:18px;height:18px;border:3px solid var(--ln);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.done{font-size:56px;line-height:1}
+.meta{color:var(--mut);font-size:14px;text-align:center}
+.meta b{color:var(--ink)}
+</style>
+<section id="pay" hidden>
+  <div class="box">
+    <div class="meta">ออเดอร์ <b id="pId"></b> · <span id="pItem"></span><br>UID <b id="pUid"></b></div>
+    <div id="payArea">
+      <div class="amt"><small>โอนยอดนี้</small><div class="big" id="pAmt"></div><button id="cpAmt" style="min-height:36px;font-size:14px">คัดลอกยอด</button></div>
+      <div class="warn" style="margin-top:14px">โอนให้ตรงยอดนี้ทุกสตางค์ ภายใน <b id="pLeft">15:00</b> นาที<br>ถ้ายอดไม่ตรง ระบบจะตรวจไม่เจอ</div>
+      <div class="qr" id="qr" hidden style="margin-top:14px"><div class="q" id="qrSvg"></div><small>สแกนจ่ายด้วยแอปธนาคาร (พร้อมเพย์ ยอดตรงอัตโนมัติ)</small></div>
+      <div class="bank" id="bank" style="margin-top:14px"></div>
+    </div>
+    <div class="status" id="pStatus"><span class="spin"></span><span>รอรับเงิน… ระบบตรวจทุก 5 วินาที</span></div>
+    <button id="newOrder">สั่งออเดอร์ใหม่</button>
+  </div>
+</section>
+
+<style>
+#check .box{background:var(--card);border:1px solid var(--ln);border-radius:20px;padding:22px 18px;display:grid;gap:12px}
+#check input{min-height:50px;border:1px solid var(--ln);border-radius:12px;padding:0 14px;background:var(--card2)}
+</style>
+<section id="check" hidden>
+  <form class="box" id="cForm">
+    <h2 style="margin:0">เช็กสถานะออเดอร์</h2>
+    <input id="cId" placeholder="เลขออเดอร์ เช่น TP1023" autocomplete="off" required>
+    <input id="cUid" placeholder="UID ที่ใช้สั่ง" autocomplete="off" required>
+    <button class="pri" type="submit">ตรวจสอบ</button>
+    <div class="err" id="cErr" role="alert"></div>
+    <button type="button" id="back">กลับหน้าร้าน</button>
+  </form>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+{
+const SB_URL='https://cxdfrzgprbyjvpysqawi.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4ZGZyemdwcmJ5anZweXNxYXdpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNTE3NzYsImV4cCI6MjExMjgyNzc3Nn0.KnFkUB4_bMyGeQytXhceFUiuFyy5TIAXyPR8M9wKK58';
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const baht=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const COLORS=['#ff4f00','#ffc400','#4ad47f','#38bdf8','#c084fc','#fb7185','#f97316','#a3e635'];
+const KEY='topupOrder';
+let C=null,game=null,prod=null,cur=null,poll=null,tick=null;
+
+async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(error)throw error;return data}
+const msg=e=>(e&&(e.message||e.details))||'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
+function show(id){for(const s of ['shop','pay','check']) $('#'+s).hidden=s!==id; window.scrollTo(0,0)}
+function save(v){try{v?localStorage.setItem(KEY,JSON.stringify(v)):localStorage.removeItem(KEY)}catch(e){}}
+function saved(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+async function copy(t,btn){try{await navigator.clipboard.writeText(t);const o=btn.textContent;btn.textContent='คัดลอกแล้ว';setTimeout(()=>btn.textContent=o,1500)}catch(e){}}
+
+/* ---------- PromptPay QR (EMVCo) ---------- */
+function tlv(id,v){return id+String(v.length).padStart(2,'0')+v}
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021):(c<<1);c&=0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function promptpayPayload(id,amount){
+  const d=String(id).replace(/\D/g,'');
+  let tag,acc;
+  if(d.length===10&&d[0]==='0'){tag='01';acc='0066'+d.slice(1)}
+  else if(d.length===13){tag='02';acc=d}
+  else if(d.length===15){tag='03';acc=d}
+  else return null;
+  const p=tlv('00','01')+tlv('01','12')+tlv('29',tlv('00','A000000677010111')+tlv(tag,acc))+tlv('53','764')+tlv('54',Number(amount).toFixed(2))+tlv('58','TH')+'6304';
+  return p+crc16(p);
+}
+
+/* ---------- shop ---------- */
+function renderGames(){
+  const gs=[...new Set(C.products.map(p=>p.game))];
+  $('#games').innerHTML=gs.length?gs.map((g,i)=>`<button class="game" data-g="${esc(g)}" aria-pressed="${g===game}"><span class="ic" style="background:${COLORS[i%COLORS.length]}">${esc(g.trim()[0]||'?')}</span><span>${esc(g)}</span></button>`).join(''):'<div class="closed">ยังไม่มีสินค้า</div>';
+}
+function renderPks(){
+  const ps=C.products.filter(p=>p.game===game);
+  $('#pks').innerHTML=ps.map(p=>`<button class="pk" data-p="${Number(p.id)}" aria-pressed="${prod&&prod.id===p.id}"><span>${esc(p.package)}</span><b>${baht(p.price)} ฿</b></button>`).join('');
+  $('#s2').hidden=!game; $('#s3').hidden=!prod;
+  $('#sum').hidden=!prod;
+  if(prod){$('#sumTxt').textContent=prod.game+' · '+prod.package;$('#sumPrice').textContent=baht(prod.price)+' บาท'}
+}
+async function loadCatalog(){
+  try{
+    C=await rpc('shop_catalog');
+    const s=C.shop||{};
+    if(s.name){$('#shopName').innerHTML=esc(s.name)+'<i>.</i>';document.title=s.name+' · เติมเกม'}
+    if(s.notice){$('#notice').hidden=false;$('#notice').textContent=s.notice}
+    $('#closed').hidden=!!s.open; $('#form').hidden=!s.open;
+    renderGames();
+  }catch(e){$('#games').innerHTML='<div class="closed">โหลดรายการไม่สำเร็จ ลองรีเฟรชหน้า</div>'}
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-g]'); if(g){game=g.dataset.g;prod=null;renderGames();renderPks();$('#s2').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const p=e.target.closest('[data-p]'); if(p){prod=C.products.find(x=>x.id===Number(p.dataset.p));renderPks();$('#uid').focus();return}
+});
+$('#buy').onclick=async()=>{
+  const uid=$('#uid').value.trim(); $('#err').textContent='';
+  if(!prod){$('#err').textContent='เลือกแพ็กเกจก่อน';return}
+  if(!/^[A-Za-z0-9_#.\-]{3,40}$/.test(uid)){$('#err').textContent='ใส่ UID ให้ถูกต้อง (ตัวอักษร/ตัวเลข 3–40 ตัว)';return}
+  const b=$('#buy'); b.disabled=true; b.textContent='กำลังสร้างออเดอร์…';
+  try{
+    const o=await rpc('shop_create_order',{p_product_id:prod.id,p_uid:uid});
+    save({id:o.id,uid:o.uid}); openPay(o);
+  }catch(e){$('#err').textContent=msg(e)}
+  finally{b.disabled=false;b.textContent='สั่งซื้อ'}
+};
+
+/* ---------- payment ---------- */
+function openPay(o){
+  cur=o; show('pay');
+  $('#pId').textContent=o.id; $('#pItem').textContent=o.game+' · '+o.package; $('#pUid').textContent=o.uid;
+  $('#pAmt').textContent=baht(o.amount)+' ฿';
+  const s=(C&&C.shop)||{};
+  const rows=[];
+  if(s.bank||s.account_no) rows.push(['ธนาคาร '+(s.bank||''),s.account_no,s.account_no.replace(/\D/g,'')]);
+  if(s.account_name) rows.push(['ชื่อบัญชี',s.account_name,null]);
+  if(s.promptpay) rows.push(['พร้อมเพย์',s.promptpay,s.promptpay]);
+  $('#bank').innerHTML=rows.map(r=>`<div class="row"><div><small>${esc(r[0])}</small><b>${esc(r[1])}</b></div>${r[2]?`<button data-copy="${esc(r[2])}">คัดลอก</button>`:''}</div>`).join('');
+  const pl=s.promptpay&&window.qrcode?promptpayPayload(s.promptpay,o.amount):null;
+  if(pl){const q=qrcode(0,'M');q.addData(pl);q.make();$('#qrSvg').innerHTML=q.createSvgTag({cellSize:5,margin:2,scalable:true});$('#qr').hidden=false}else $('#qr').hidden=true;
+  setState(o.status||'wait');
+  clearInterval(tick); tick=setInterval(countdown,1000); countdown();
+  clearInterval(poll); poll=setInterval(check,5000);
+}
+function countdown(){
+  if(!cur) return;
+  const left=Math.max(0,Math.floor((new Date(cur.expires_at)-Date.now())/1000));
+  $('#pLeft').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+}
+function setState(st){
+  const S=$('#pStatus'), pay=$('#payArea');
+  const T={
+    wait:['<span class="spin"></span><span>รอรับเงิน… ระบบตรวจทุก 5 วินาที</span>',true],
+    paid:['<span class="spin"></span><span>ได้รับเงินแล้ว ✓ กำลังเติมเกมให้</span>',false],
+    run:['<span class="spin"></span><span>ได้รับเงินแล้ว ✓ กำลังเติมเกมให้</span>',false],
+    ok:['<span class="done">✅</span><span>เติมสำเร็จแล้ว ขอบคุณที่ใช้บริการ</span>',false],
+    fail:['<span>⚠️ การเติมมีปัญหา แอดมินกำลังตรวจสอบ</span>',false],
+    cancel:['<span>ออเดอร์นี้ถูกยกเลิก</span>',false],
+    expired:['<span>หมดเวลาชำระ — ถ้าโอนไปแล้วติดต่อแอดมินพร้อมเลขออเดอร์</span>',false]
+  }[st]||['<span>'+esc(st)+'</span>',false];
+  S.innerHTML=T[0]; pay.hidden=!T[1];
+  if(['ok','cancel','expired'].includes(st)){clearInterval(poll);clearInterval(tick);if(st!=='expired')save(null)}
+}
+async function check(){
+  if(!cur) return;
+  try{const o=await rpc('shop_order_status',{p_order_id:cur.id,p_uid:cur.uid}); if(o){cur={...cur,...o};setState(o.status)}}catch(e){}
+}
+$('#cpAmt').onclick=e=>copy(Number(cur.amount).toFixed(2),e.target);
+$('#pay').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b.dataset.copy,b)});
+$('#newOrder').onclick=()=>{clearInterval(poll);clearInterval(tick);cur=null;save(null);prod=null;renderPks();$('#uid').value='';show('shop')};
+
+/* ---------- check ---------- */
+$('#toCheck').onclick=()=>{show('check');$('#cId').focus()};
+$('#back').onclick=()=>show('shop');
+$('#cForm').addEventListener('submit',async e=>{
+  e.preventDefault(); $('#cErr').textContent='';
+  const id=$('#cId').value.trim().toUpperCase(), uid=$('#cUid').value.trim();
+  try{
+    const o=await rpc('shop_order_status',{p_order_id:id,p_uid:uid});
+    if(!o){$('#cErr').textContent='ไม่พบออเดอร์ (ตรวจเลขออเดอร์และ UID)';return}
+    save({id:o.id,uid:o.uid}); openPay(o);
+  }catch(err){$('#cErr').textContent=msg(err)}
+});
+
+/* ---------- start ---------- */
+(async()=>{
+  await loadCatalog();
+  const s=saved();
+  if(s&&s.id&&s.uid){
+    try{const o=await rpc('shop_order_status',{p_order_id:s.id,p_uid:s.uid}); if(o&&!['cancel','expired'].includes(o.status)) openPay(o); else save(null)}catch(e){}
+  }
+})();
+}
+</script>
+</body>
+</html>
