@@ -189,6 +189,8 @@ function renderGames(){
   $('#games').innerHTML=C.games.length?C.games.map((g,i)=>`<button class="game sel" data-g="${Number(g.id)}" aria-pressed="${!!game&&game.id===g.id}"><span class="ic" style="background:${COLORS[i%COLORS.length]}">${esc(g.name.trim()[0]||'?')}</span><span>${esc(g.name)}</span></button>`).join(''):'<div class="closed">ยังไม่มีเกม</div>';
 }
 function renderBanks(){
+  if(!C.banks.length){$('#banks').innerHTML='<div class="closed" style="padding:16px">ยังไม่มีช่องทางรับเงิน · เปิดรับออเดอร์เร็ว ๆ นี้</div>';$('#buy').disabled=true;$('#buy').textContent='ยังไม่เปิดรับชำระเงิน';return}
+  $('#buy').disabled=false;
   $('#banks').innerHTML=C.banks.map(b=>`<button class="bk sel" data-b="${Number(b.id)}" aria-pressed="${!!bank&&bank.id===b.id}"><span class="ic" style="background:${bankColor(b.bank)}">${esc(b.bank.trim().slice(0,2))}</span><span><b>${esc(b.bank)}</b><small>${esc(b.account_name)}</small></span></button>`).join('');
 }
 function renderQuick(){
@@ -230,7 +232,7 @@ $('#buy').onclick=async()=>{
     const o=await rpc('shop_create_order',{p_game_id:game.id,p_uid:uid,p_amount:a,p_bank_id:bank.id});
     save({id:o.id,uid:o.uid}); openPay(o);
   }catch(e){$('#err').textContent=msg(e)}
-  finally{btn.disabled=false;btn.textContent='ยืนยันและรับยอดที่ต้องโอน'}
+  finally{btn.disabled=!C.banks.length;btn.textContent=C.banks.length?'ยืนยันและรับยอดที่ต้องโอน':'ยังไม่เปิดรับชำระเงิน'}
 };
 
 /* ---------- payment ---------- */
