@@ -227,7 +227,7 @@ function renderBanks(){
 function renderQuick(){
   const opts=[50,100,300,500,1000].filter(v=>!game||(v>=game.min_amount&&v<=game.max_amount));
   $('#quick').innerHTML=opts.map(v=>`<button data-q="${v}">${fmt(v)}</button>`).join('');
-  $('#limits').textContent=game?`ขั้นต่ำ ${fmt(game.min_amount)} บาท · สูงสุด ${fmt(game.max_amount)} บาท · ใส่จำนวนเต็มบาท`:'';
+  $('#limits').textContent=game?`ขั้นต่ำ ${fmt(game.min_amount)} บาท · สูงสุด ${fmt(game.max_amount)} บาท${mode==='claim'?' · ใส่ยอดตามสลิปรวมสตางค์':' · ใส่จำนวนเต็มบาท'}`:'';
 }
 function calc(){
   const a=mode==='claim'?(Number($('#amt').value)||0):Math.floor(Number($('#amt').value)||0);
@@ -246,7 +246,7 @@ function setMode(m){
   $('#amtLbl').textContent=c?'ยอดที่โอน (ตรงตามสลิป รวมสตางค์)':'จำนวนเงิน';
   $('#amt').step=c?'0.01':'1'; $('#amt').inputMode=c?'decimal':'numeric';
   $('#timeF').hidden=!c; if(c&&!$('#tAt').value) $('#tAt').value=localNow();
-  $('#quick').hidden=c;
+  $('#quick').hidden=c; renderQuick();
   if(C&&C.banks.length) $('#buy').textContent=c?'แจ้งโอน':'ยืนยันและรับยอดที่ต้องโอน';
   calc();
 }
